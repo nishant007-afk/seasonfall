@@ -1,20 +1,10 @@
 'use strict';
 
 var resolver = require('./season-resolver');
+var queryOptions = require('./query-options');
 
-var DEFAULTS = Object.freeze({
-  season: 'auto',
-  hemisphere: 'north',
-  density: 1,
-  wind: 0,
-  speed: 1
-});
-
-var RANGES = {
-  density: [0.25, 3],
-  wind: [-150, 150],
-  speed: [0.25, 3]
-};
+var DEFAULTS = queryOptions.DEFAULTS;
+var RANGES = queryOptions.RANGES;
 
 function parseNumber(flag, value, range) {
   var num = Number(value);

@@ -20,20 +20,16 @@
   var params = new URLSearchParams(window.location.search);
   var api = window.seasonfallAPI || null;
 
-  function numberParam(name, fallback) {
-    var raw = params.get(name);
-    if (raw == null) return fallback;
-    var value = Number(raw);
-    return Number.isFinite(value) ? value : fallback;
-  }
-
-  var options = {
-    season: params.get('season') || 'auto',
-    hemisphere: params.get('hemisphere') || 'north',
-    density: numberParam('density', 1),
-    wind: numberParam('wind', 0),
-    speed: numberParam('speed', 1)
-  };
+  // Query values are untrusted (hand-edited preview URLs): sanitize
+  // instead of throwing or accepting degenerate values. The Electron
+  // path already validated these, so sanitizing is a no-op there.
+  var options = window.SeasonfallQueryOptions.sanitizeOptions({
+    season: params.get('season'),
+    hemisphere: params.get('hemisphere'),
+    density: params.get('density'),
+    wind: params.get('wind'),
+    speed: params.get('speed')
+  });
 
   var seasonName = window.SeasonfallResolver.resolveSeason({
     season: options.season,
