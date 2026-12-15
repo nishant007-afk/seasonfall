@@ -58,7 +58,6 @@ test('a following flag is not consumed as a value', function () {
   assert.throws(function () {
     cliArgs.parseArgs(['--density', '--wind', '5']);
   }, /Missing value for --density/);
-  // Negative numbers are still accepted as values.
   assert.equal(cliArgs.parseArgs(['--wind', '-40']).wind, -40);
 });
 

@@ -1,18 +1,5 @@
 'use strict';
 
-/*
- * Minimal Electron smoke test: launches the real overlay main process,
- * verifies it stays alive (windows/tray/shortcut setup did not crash),
- * verifies a second launch exits promptly (single-instance lock), then
- * shuts the first instance down.
- *
- * This proves startup + clean shutdown only. It cannot validate real
- * multi-monitor geometry, tray interaction, or display hot-plug; those
- * still need manual checks on desktop systems.
- *
- * On Linux CI, run under Xvfb:  xvfb-run -a node tools/smoke-test.js
- */
-
 var path = require('path');
 var childProcess = require('child_process');
 

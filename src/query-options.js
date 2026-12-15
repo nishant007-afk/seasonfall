@@ -1,12 +1,5 @@
 'use strict';
 
-/*
- * Shared option defaults/ranges plus sanitization for untrusted option
- * sources (the renderer's URL query). The CLI rejects out-of-range
- * values; the renderer instead falls back/clamps so a malformed
- * preview URL can never blank the page or degenerate the simulation.
- * Used by both src/cli-args.js (Node) and src/renderer/ (browser).
- */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('./season-resolver'));

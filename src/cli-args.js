@@ -33,9 +33,6 @@ function parseArgs(argv) {
 
   var args = argv || [];
 
-  // --help/--version win over every other argument, valid or not:
-  // asking for help (or the version) should never produce a validation
-  // error about unrelated flags.
   for (var s = 0; s < args.length; s++) {
     var scanned = args[s];
     var scannedEq = scanned.indexOf('=');
@@ -71,8 +68,6 @@ function parseArgs(argv) {
         return inlineValue;
       }
       var next = i + 1 < args.length ? args[i + 1] : null;
-      // A following flag (or an empty token) is not a value. Negative
-      // numbers are the one exception, for numeric flags.
       var looksLikeFlag =
         next == null ||
         next === '' ||

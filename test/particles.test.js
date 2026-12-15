@@ -103,7 +103,7 @@ test('respawn keeps the variant and resets position above the screen', function 
   var config = Object.assign({}, flatConfig, {
     shape: 'seed',
     colors: ['#f2eee3', '#eae3d0'],
-    pollenRatio: 1 // every particle becomes pollen deterministically
+    pollenRatio: 1
   });
   var p = { variant: 'pollen', size: 10, color: '#e9c979', x: 5, y: 50 };
   particlesModule.respawnParticle(p, 800, config, function () {
@@ -135,7 +135,7 @@ test('updateParticles uses the injected rng when respawning', function () {
       return 0.5;
     }
   });
-  particles[0].y = 600 + 100; // below the fold plus margin
+  particles[0].y = 600 + 100;
   particlesModule.updateParticles(
     particles,
     0.01,
@@ -203,7 +203,7 @@ test('resizeParticles subsamples evenly when the target count is smaller', funct
     height: 100,
     oldWidth: 2000,
     oldHeight: 200,
-    config: smallConfig, // 20 * 0.35 floors at the 8-particle minimum
+    config: smallConfig,
     density: 1
   });
   assert.equal(resized.length, 8);

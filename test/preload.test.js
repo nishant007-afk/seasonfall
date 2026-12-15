@@ -4,8 +4,6 @@ var test = require('node:test');
 var assert = require('node:assert/strict');
 var Module = require('node:module');
 
-// The preload runs inside Electron, so substitute a fake 'electron'
-// module that records subscriptions the way ipcRenderer would.
 function makeFakeElectron() {
   var listeners = {};
   var exposed = null;
@@ -72,7 +70,7 @@ test('preload delivers pause-state payloads to subscribers', function () {
 test('re-running the preload does not accumulate duplicate listeners', function () {
   var fake = makeFakeElectron();
   loadPreload(fake);
-  loadPreload(fake); // simulate a renderer reload re-executing the preload
+  loadPreload(fake);
 
   var calls = 0;
   fake._api().onCursor(function () {

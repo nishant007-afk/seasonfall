@@ -20,9 +20,6 @@
   var params = new URLSearchParams(window.location.search);
   var api = window.seasonfallAPI || null;
 
-  // Query values are untrusted (hand-edited preview URLs): sanitize
-  // instead of throwing or accepting degenerate values. The Electron
-  // path already validated these, so sanitizing is a no-op there.
   var options = window.SeasonfallQueryOptions.sanitizeOptions({
     season: params.get('season'),
     hemisphere: params.get('hemisphere'),

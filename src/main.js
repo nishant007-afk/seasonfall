@@ -21,10 +21,6 @@ var screen = electron.screen;
 
 var cliArgs = require('./cli-args');
 
-// Only one overlay may run at a time: a second launch must not create
-// competing windows/trays or fight over the F9 shortcut. The running
-// instance has no focusable window to surface, so a second launch is
-// simply acknowledged and ignored.
 var gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
@@ -78,9 +74,6 @@ function createWindow(display) {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
-  // The overlay only ever displays its own local renderer page:
-  // deny popups and any navigation away from file:// documents
-  // (in-page reloads for season switches stay allowed).
   win.webContents.setWindowOpenHandler(function () {
     return { action: 'deny' };
   });
@@ -92,8 +85,6 @@ function createWindow(display) {
 
   var entry = { win: win, bounds: bounds };
   windows.set(display.id, entry);
-  // Each (re)load must learn the current pause state: the main process
-  // is the source of truth, and a fresh renderer boots unpaused.
   win.webContents.on('did-finish-load', function () {
     if (windows.get(display.id) === entry && !win.isDestroyed()) {
       win.webContents.send('pause-state', { paused: pausedMain });

@@ -166,10 +166,6 @@
     return particles;
   }
 
-  // Fit an existing field into new bounds without discarding it:
-  // positions scale proportionally, surplus particles are subsampled
-  // evenly (keeping the spread), and a deficit is topped up with
-  // freshly created particles.
   function resizeParticles(particles, options) {
     var width = options.width;
     var height = options.height;

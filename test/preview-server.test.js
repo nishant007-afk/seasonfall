@@ -68,7 +68,6 @@ test('preview server serves only preview assets and rejects escapes', async func
   var malformed = await get(port, '/%E0%A4%A');
   assert.equal(malformed.status, 400);
 
-  // The server survived the malformed request.
   var after = await get(port, '/src/renderer/index.html');
   assert.equal(after.status, 200);
 });

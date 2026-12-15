@@ -71,7 +71,6 @@ test('the startup banner prints only after start succeeds', function () {
       }
     });
   });
-  // Remove the signal handlers main() registered for this test.
   process.listeners('SIGINT').forEach(function (fn) {
     if (beforeInt.indexOf(fn) === -1) process.removeListener('SIGINT', fn);
   });

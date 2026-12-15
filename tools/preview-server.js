@@ -5,10 +5,6 @@
  *   npm run preview
  *   -> http://localhost:4173/                   (current season, auto)
  *   -> http://localhost:4173/?season=winter     (force a season)
- *
- * Only the renderer's own files (src/) and its artwork (assets/) are
- * served, and only on localhost: this is a development tool, not a
- * file server for the repository.
  */
 
 var http = require('http');

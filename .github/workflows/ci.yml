@@ -11,7 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # Electron 45 requires Node >= 22.12.0 (see engines in package.json).
         node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
@@ -19,9 +18,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      # The unit tests exercise the pure simulation/resolver/CLI layers
-      # only, so the Electron binary download is skipped here. The
-      # electron-install job below verifies the real install path.
+      # --ignore-scripts skips the Electron binary download; the unit
+      # tests exercise the pure simulation/resolver/CLI layers only.
       - run: npm ci --ignore-scripts
       - run: npm test
 
@@ -33,9 +31,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # Full install (including the Electron binary download) on the
-      # minimum supported Node version, so an engines/dependency
-      # mismatch fails CI instead of being hidden by --ignore-scripts.
       - run: npm ci
       - run: node -e "const fs=require('fs'); const p=require('electron'); if (typeof p !== 'string' || !fs.existsSync(p)) { console.error('electron binary missing:', p); process.exit(1); } console.log('electron binary:', p)"
 
@@ -53,7 +48,4 @@ jobs:
           sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1 || true
           sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2 || true
       - run: npm ci
-      # Launches the real overlay under a virtual display and verifies
-      # startup, single-instance rejection, and clean shutdown. This
-      # does not validate multi-monitor, tray, or hot-plug behavior.
       - run: xvfb-run -a node tools/smoke-test.js
