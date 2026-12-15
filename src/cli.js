@@ -46,14 +46,18 @@ function printList(hemisphere) {
   });
 }
 
-function main() {
+function main(argv, deps) {
+  var d = deps || {};
+  var exit = d.exit || function (code) {
+    process.exit(code);
+  };
   var options;
   try {
-    options = cliArgs.parseArgs(process.argv.slice(2));
+    options = cliArgs.parseArgs(argv || process.argv.slice(2));
   } catch (err) {
     console.error('seasonfall: ' + err.message);
     console.error('Try "seasonfall --help".');
-    process.exit(2);
+    exit(2);
     return;
   }
 
@@ -72,14 +76,23 @@ function main() {
     return;
   }
 
-  var api = require('./index');
+  var api = d.api || require('./index');
   var season = resolver.resolveSeason(options);
+
+  var child;
+  try {
+    child = api.start(options);
+  } catch (err) {
+    console.error(
+      err.message.indexOf('seasonfall:') === 0 ? err.message : 'seasonfall: ' + err.message
+    );
+    exit(1);
+    return;
+  }
   console.log(
     'seasonfall: ' + season + ' (' + seasonsModule.SEASONS[season].description.toLowerCase() + ')'
   );
   console.log('seasonfall: press F9 to pause/resume, right-click the tray icon for options, Ctrl+C to stop.');
-
-  var child = api.start(options);
 
   function stop() {
     try {
@@ -87,20 +100,20 @@ function main() {
     } catch (err) {
       /* child already gone */
     }
-    process.exit(0);
+    exit(0);
   }
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 
   child.on('error', function (err) {
     console.error('seasonfall: failed to start the overlay: ' + err.message);
-    process.exit(1);
+    exit(1);
   });
   child.on('exit', function (code, signal) {
     if (signal) {
-      process.exit(0);
+      exit(0);
     }
-    process.exit(code == null ? 0 : code);
+    exit(code == null ? 0 : code);
   });
 }
 
