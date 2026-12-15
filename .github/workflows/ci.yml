@@ -38,3 +38,22 @@ jobs:
       # mismatch fails CI instead of being hidden by --ignore-scripts.
       - run: npm ci
       - run: node -e "const fs=require('fs'); const p=require('electron'); if (typeof p !== 'string' || !fs.existsSync(p)) { console.error('electron binary missing:', p); process.exit(1); } console.log('electron binary:', p)"
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Electron runtime libraries and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1 || true
+          sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2 || true
+      - run: npm ci
+      # Launches the real overlay under a virtual display and verifies
+      # startup, single-instance rejection, and clean shutdown. This
+      # does not validate multi-monitor, tray, or hot-plug behavior.
+      - run: xvfb-run -a node tools/smoke-test.js
