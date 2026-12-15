@@ -1,3 +1,6 @@
 node_modules/
 *.tgz
 .DS_Store
+# Generated magenta-screen source artworks; processed sprites in assets/ are committed.
+assets-src/
+__pycache__/
