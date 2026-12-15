@@ -1,4 +1,9 @@
-"""Paint the custom artwork sprites used by the renderer.
+"""Paint procedural artwork sprites (kept as a generator/reference).
+
+The currently shipped assets/ artwork is supplied custom artwork;
+running this script would overwrite it with procedural paintings in
+the same filenames. It is retained so the earlier sprite style can
+be regenerated or used as a base for new artwork.
 
 Generated artwork services are not assumed to exist, so the sprites in
 assets/ are painted procedurally with Pillow at 3x supersampling:
