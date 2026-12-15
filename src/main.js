@@ -21,6 +21,18 @@ var screen = electron.screen;
 
 var cliArgs = require('./cli-args');
 
+// Only one overlay may run at a time: a second launch must not create
+// competing windows/trays or fight over the F9 shortcut. The running
+// instance has no focusable window to surface, so a second launch is
+// simply acknowledged and ignored.
+var gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+app.on('second-instance', function () {
+  console.log('seasonfall: already running; ignoring second launch.');
+});
+
 var rawArgs = process.argv.slice(2);
 var options;
 try {
@@ -194,6 +206,7 @@ function createTray() {
 }
 
 app.whenReady().then(function () {
+  if (!gotSingleInstanceLock) return;
   screen.getAllDisplays().forEach(createWindow);
   createTray();
 
