@@ -1,6 +1,6 @@
 # seasonfall
 
-seasonfall drops cherry blossoms, leaves, pollen and snow over your desktop. It is a transparent overlay you can click straight through, and it switches with the season on its own.
+seasonfall is a desktop overlay that drops cherry blossoms, leaves, pollen and snow over the desktop. It is transparent and click-through, and the weather changes with the season.
 
 - **Spring** — cherry blossom petals drifting on a light breeze
 - **Summer** — sunlit pollen motes and the odd drifting seed
