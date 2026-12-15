@@ -642,8 +642,8 @@
     api.onCursor(function (data) {
       mouse = data;
     });
-    api.onPauseToggle(function () {
-      setPaused(!paused);
+    api.onPauseState(function (data) {
+      setPaused(!!(data && data.paused));
     });
   } else {
     document.body.classList.add('preview');

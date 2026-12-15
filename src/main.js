@@ -67,6 +67,13 @@ function createWindow(display) {
 
   var entry = { win: win, bounds: bounds };
   windows.set(display.id, entry);
+  // Each (re)load must learn the current pause state: the main process
+  // is the source of truth, and a fresh renderer boots unpaused.
+  win.webContents.on('did-finish-load', function () {
+    if (windows.get(display.id) === entry && !win.isDestroyed()) {
+      win.webContents.send('pause-state', { paused: pausedMain });
+    }
+  });
   loadWindow(entry);
   win.on('closed', function () {
     windows.delete(display.id);
@@ -111,7 +118,7 @@ function loadWindow(entry) {
 
 function togglePause() {
   pausedMain = !pausedMain;
-  broadcast('pause-toggle');
+  broadcast('pause-state', { paused: pausedMain });
   refreshTrayMenu();
 }
 
