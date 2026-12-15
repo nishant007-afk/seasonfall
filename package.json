@@ -1,0 +1,46 @@
+{
+  "name": "seasonfall",
+  "version": "0.1.0",
+  "author": "Nishant Dahal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nishant007-afk/seasonfall.git"
+  },
+  "homepage": "https://github.com/nishant007-afk/seasonfall#readme",
+  "bugs": {
+    "url": "https://github.com/nishant007-afk/seasonfall/issues"
+  },
+  "description": "Seasonal falling leaves, cherry blossoms, snow and dandelion seeds as a transparent desktop overlay that auto-switches with the seasons.",
+  "main": "src/index.js",
+  "bin": {
+    "seasonfall": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test test/season-resolver.test.js test/particles.test.js test/cli-args.test.js",
+    "preview": "node tools/preview-server.js"
+  },
+  "keywords": [
+    "desktop",
+    "overlay",
+    "seasonal",
+    "snow",
+    "leaves",
+    "cherry-blossom",
+    "electron",
+    "screensaver",
+    "ambient"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "electron": "^45.7.0"
+  }
+}
