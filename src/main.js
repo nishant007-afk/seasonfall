@@ -69,13 +69,26 @@ function createWindow(display) {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
 
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  // The overlay only ever displays its own local renderer page:
+  // deny popups and any navigation away from file:// documents
+  // (in-page reloads for season switches stay allowed).
+  win.webContents.setWindowOpenHandler(function () {
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', function (event, url) {
+    if (url.indexOf('file:') !== 0) {
+      event.preventDefault();
+    }
+  });
 
   var entry = { win: win, bounds: bounds };
   windows.set(display.id, entry);
