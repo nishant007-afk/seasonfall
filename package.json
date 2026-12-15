@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "start": "node src/cli.js",
-    "test": "node --test test/season-resolver.test.js test/particles.test.js test/cli-args.test.js",
+    "test": "node --test test/",
     "preview": "node tools/preview-server.js"
   },
   "keywords": [

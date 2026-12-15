@@ -74,6 +74,80 @@ test('particles wrap from the bottom back to the top', function () {
   assert.ok(particles[0].y < 0, 'expected respawn above the top, got y=' + particles[0].y);
 });
 
+test('particles wrap around both horizontal edges', function () {
+  var particles = particlesModule.createParticles({
+    width: 800,
+    height: 600,
+    config: flatConfig,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  var p = particles[0];
+  p.y = 100;
+  p.x = -1000;
+  particlesModule.updateParticles(particles, 0.01, env());
+  assert.ok(p.x > 800, 'wrapped to the right edge, x=' + p.x);
+
+  p.x = 1000;
+  particlesModule.updateParticles(particles, 0.01, env());
+  assert.ok(p.x < 0, 'wrapped to the left edge, x=' + p.x);
+});
+
+test('particle count is capped at the maximum', function () {
+  var cap = particlesModule.particleCountFor(7680, 4320, flatConfig, 3);
+  assert.equal(cap, 600);
+});
+
+test('respawn keeps the variant and resets position above the screen', function () {
+  var config = Object.assign({}, flatConfig, {
+    shape: 'seed',
+    colors: ['#f2eee3', '#eae3d0'],
+    pollenRatio: 1 // every particle becomes pollen deterministically
+  });
+  var p = { variant: 'pollen', size: 10, color: '#e9c979', x: 5, y: 50 };
+  particlesModule.respawnParticle(p, 800, config, function () {
+    return 0.25;
+  });
+  assert.equal(p.variant, 'pollen');
+  assert.equal(p.color, '#e9c979');
+  assert.equal(p.x, 200);
+  assert.ok(p.y < 0, 'respawned above the top, y=' + p.y);
+
+  var leaf = { variant: 'leaf', size: 10, color: '#000000', x: 5, y: 50 };
+  particlesModule.respawnParticle(
+    leaf,
+    800,
+    Object.assign({}, config, { colors: ['#a85b32'] }),
+    function () {
+      return 0.25;
+    }
+  );
+  assert.equal(leaf.color, '#a85b32');
+});
+
+test('updateParticles uses the injected rng when respawning', function () {
+  var particles = particlesModule.createParticles({
+    width: 800,
+    height: 600,
+    config: flatConfig,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  particles[0].y = 600 + 100; // below the fold plus margin
+  particlesModule.updateParticles(
+    particles,
+    0.01,
+    env({
+      rng: function () {
+        return 0.25;
+      }
+    })
+  );
+  assert.equal(particles[0].x, 200);
+});
+
 test('mouse scatters nearby particles away', function () {
   var particles = particlesModule.createParticles({
     width: 400,

@@ -156,7 +156,7 @@
 
       var margin = p.size * 3 + 10;
       if (p.y > height + margin) {
-        respawnParticle(p, width, config, Math.random);
+        respawnParticle(p, width, config, env.rng);
       } else if (p.x < -margin) {
         p.x = width + margin;
       } else if (p.x > width + margin) {
