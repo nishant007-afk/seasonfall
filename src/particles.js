@@ -166,10 +166,59 @@
     return particles;
   }
 
+  // Fit an existing field into new bounds without discarding it:
+  // positions scale proportionally, surplus particles are subsampled
+  // evenly (keeping the spread), and a deficit is topped up with
+  // freshly created particles.
+  function resizeParticles(particles, options) {
+    var width = options.width;
+    var height = options.height;
+    var oldWidth = options.oldWidth;
+    var oldHeight = options.oldHeight;
+    var config = options.config;
+    var density = options.density == null ? 1 : options.density;
+    var rng = options.rng || Math.random;
+
+    var target = particleCountFor(width, height, config, density);
+    var scaleX = oldWidth > 0 ? width / oldWidth : 1;
+    var scaleY = oldHeight > 0 ? height / oldHeight : 1;
+    particles.forEach(function (p) {
+      p.x *= scaleX;
+      p.y *= scaleY;
+    });
+
+    if (particles.length > target) {
+      var kept = [];
+      for (var i = 0; i < target; i++) {
+        var index =
+          target === 1 ? 0 : Math.round((i * (particles.length - 1)) / (target - 1));
+        kept.push(particles[index]);
+      }
+      return kept;
+    }
+    if (particles.length < target) {
+      var fresh = createParticles({
+        width: width,
+        height: height,
+        config: config,
+        density: density,
+        rng: rng
+      });
+      var needed = target - particles.length;
+      for (var j = 0; j < needed; j++) {
+        var freshIndex =
+          needed === 1 ? 0 : Math.round((j * (fresh.length - 1)) / (needed - 1));
+        particles.push(fresh[freshIndex]);
+      }
+    }
+    return particles;
+  }
+
   return {
     particleCountFor: particleCountFor,
     createParticles: createParticles,
     updateParticles: updateParticles,
-    respawnParticle: respawnParticle
+    respawnParticle: respawnParticle,
+    resizeParticles: resizeParticles
   };
 });

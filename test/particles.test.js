@@ -94,6 +94,75 @@ test('mouse scatters nearby particles away', function () {
   assert.ok(p.x > 150, 'expected particle pushed right, x=' + p.x);
 });
 
+test('resizeParticles scales positions into the new bounds', function () {
+  var particles = particlesModule.createParticles({
+    width: 800,
+    height: 600,
+    config: flatConfig,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  particles[0].x = 400;
+  particles[0].y = 300;
+  var resized = particlesModule.resizeParticles(particles, {
+    width: 1600,
+    height: 1200,
+    oldWidth: 800,
+    oldHeight: 600,
+    config: flatConfig,
+    density: 1,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  assert.equal(resized[0].x, 800);
+  assert.equal(resized[0].y, 600);
+});
+
+test('resizeParticles subsamples evenly when the target count is smaller', function () {
+  var particles = [];
+  for (var i = 0; i < 16; i++) particles.push({ x: i * 100, y: i * 10 });
+  var smallConfig = Object.assign({}, flatConfig, { baseCount: 20 });
+  var resized = particlesModule.resizeParticles(particles, {
+    width: 100,
+    height: 100,
+    oldWidth: 2000,
+    oldHeight: 200,
+    config: smallConfig, // 20 * 0.35 floors at the 8-particle minimum
+    density: 1
+  });
+  assert.equal(resized.length, 8);
+  assert.equal(resized[0].x, 0);
+  assert.ok(resized[7].x > resized[0].x, 'spread preserved');
+});
+
+test('resizeParticles tops up when the target count is larger', function () {
+  var particles = particlesModule.createParticles({
+    width: 800,
+    height: 600,
+    config: flatConfig,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  var before = particles.length;
+  var resized = particlesModule.resizeParticles(particles, {
+    width: 1920,
+    height: 1080,
+    oldWidth: 800,
+    oldHeight: 600,
+    config: flatConfig,
+    density: 1,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  assert.equal(resized.length, 100);
+  assert.ok(resized.length > before);
+  assert.equal(resized[0], particles[0], 'existing particles are kept');
+});
+
 test('every season config creates drawable particles', function () {
   seasonsModule.SEASON_NAMES.forEach(function (name) {
     var config = seasonsModule.SEASONS[name];

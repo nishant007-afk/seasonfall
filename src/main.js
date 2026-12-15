@@ -213,6 +213,14 @@ app.whenReady().then(function () {
     if (entry && !entry.win.isDestroyed()) entry.win.close();
     windows.delete(oldDisplay.id);
   });
+  screen.on('display-metrics-changed', function (event, display) {
+    var entry = windows.get(display.id);
+    if (!entry) return;
+    entry.bounds = display.bounds;
+    if (!entry.win.isDestroyed()) {
+      entry.win.setBounds(display.bounds);
+    }
+  });
 
   app.on('activate', function () {
     if (windows.size === 0) {

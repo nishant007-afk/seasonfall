@@ -69,17 +69,30 @@
 
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var oldWidth = width;
+    var oldHeight = height;
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    particles = window.SeasonfallParticles.createParticles({
-      width: width,
-      height: height,
-      config: config,
-      density: options.density
-    });
+    if (particles.length && oldWidth > 0 && oldHeight > 0) {
+      particles = window.SeasonfallParticles.resizeParticles(particles, {
+        width: width,
+        height: height,
+        oldWidth: oldWidth,
+        oldHeight: oldHeight,
+        config: config,
+        density: options.density
+      });
+    } else {
+      particles = window.SeasonfallParticles.createParticles({
+        width: width,
+        height: height,
+        config: config,
+        density: options.density
+      });
+    }
   }
 
   function gustAt(t) {
