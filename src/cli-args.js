@@ -42,19 +42,54 @@ function parseArgs(argv) {
   };
 
   var args = argv || [];
+
+  // --help/--version win over every other argument, valid or not:
+  // asking for help (or the version) should never produce a validation
+  // error about unrelated flags.
+  for (var s = 0; s < args.length; s++) {
+    var scanned = args[s];
+    var scannedEq = scanned.indexOf('=');
+    var scannedName = scannedEq === -1 ? scanned : scanned.slice(0, scannedEq);
+    if (scannedName === '--help' || scannedName === '-h') {
+      options.help = true;
+      return options;
+    }
+    if (scannedName === '--version' || scannedName === '-v') {
+      options.version = true;
+      return options;
+    }
+  }
+
+  var endedOptions = false;
   for (var i = 0; i < args.length; i++) {
     var token = args[i];
-    if (token === '--') continue;
+    if (token === '--') {
+      endedOptions = true;
+      continue;
+    }
+    if (endedOptions) {
+      throw new Error('Unexpected argument: ' + token);
+    }
 
     var eq = token.indexOf('=');
     var name = eq === -1 ? token : token.slice(0, eq);
     var inlineValue = eq === -1 ? null : token.slice(eq + 1);
 
-    function valueFor(flag) {
-      if (inlineValue != null && inlineValue !== '') return inlineValue;
-      if (i + 1 >= args.length) throw new Error('Missing value for ' + flag);
+    function valueFor(flag, isNumber) {
+      if (inlineValue != null) {
+        if (inlineValue === '') throw new Error('Missing value for ' + flag);
+        return inlineValue;
+      }
+      var next = i + 1 < args.length ? args[i + 1] : null;
+      // A following flag (or an empty token) is not a value. Negative
+      // numbers are the one exception, for numeric flags.
+      var looksLikeFlag =
+        next == null ||
+        next === '' ||
+        (next.charAt(0) === '-' && !(isNumber && /^-(?:\d|\.\d)/.test(next)));
+      if (looksLikeFlag) throw new Error('Missing value for ' + flag);
       i += 1;
-      return args[i];
+      return next;
     }
 
     switch (name) {
@@ -67,22 +102,25 @@ function parseArgs(argv) {
         options.version = true;
         break;
       case '--list':
+        if (inlineValue != null) {
+          throw new Error('--list does not take a value');
+        }
         options.list = true;
         break;
       case '--season':
-        options.season = resolver.normalizeSeason(valueFor('--season'));
+        options.season = resolver.normalizeSeason(valueFor('--season', false));
         break;
       case '--hemisphere':
-        options.hemisphere = resolver.normalizeHemisphere(valueFor('--hemisphere'));
+        options.hemisphere = resolver.normalizeHemisphere(valueFor('--hemisphere', false));
         break;
       case '--density':
-        options.density = parseNumber('density', valueFor('--density'), RANGES.density);
+        options.density = parseNumber('density', valueFor('--density', true), RANGES.density);
         break;
       case '--wind':
-        options.wind = parseNumber('wind', valueFor('--wind'), RANGES.wind);
+        options.wind = parseNumber('wind', valueFor('--wind', true), RANGES.wind);
         break;
       case '--speed':
-        options.speed = parseNumber('speed', valueFor('--speed'), RANGES.speed);
+        options.speed = parseNumber('speed', valueFor('--speed', true), RANGES.speed);
         break;
       default:
         if (name.indexOf('-') === 0) {
