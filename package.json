@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "start": "node src/cli.js",
-    "test": "node --test test/",
+    "test": "node tools/run-unit-tests.js",
     "preview": "node tools/preview-server.js"
   },
   "keywords": [

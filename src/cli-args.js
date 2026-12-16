@@ -35,13 +35,21 @@ function parseArgs(argv) {
 
   for (var s = 0; s < args.length; s++) {
     var scanned = args[s];
+    if (scanned === '--') break;
     var scannedEq = scanned.indexOf('=');
     var scannedName = scannedEq === -1 ? scanned : scanned.slice(0, scannedEq);
+    var scannedValue = scannedEq === -1 ? null : scanned.slice(scannedEq + 1);
     if (scannedName === '--help' || scannedName === '-h') {
+      if (scannedValue != null) {
+        throw new Error(scannedName + ' does not take a value');
+      }
       options.help = true;
       return options;
     }
     if (scannedName === '--version' || scannedName === '-v') {
+      if (scannedValue != null) {
+        throw new Error(scannedName + ' does not take a value');
+      }
       options.version = true;
       return options;
     }

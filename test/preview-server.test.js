@@ -3,6 +3,11 @@
 var test = require('node:test');
 var assert = require('node:assert/strict');
 var http = require('node:http');
+var fs = require('node:fs');
+var os = require('node:os');
+var path = require('node:path');
+var net = require('node:net');
+var childProcess = require('node:child_process');
 
 var server = require('../tools/preview-server');
 
@@ -70,4 +75,104 @@ test('preview server serves only preview assets and rejects escapes', async func
 
   var after = await get(port, '/src/renderer/index.html');
   assert.equal(after.status, 200);
+});
+
+test('a symlink inside assets cannot escape the allowed directories', async function (t) {
+  var outside = fs.mkdtempSync(path.join(os.tmpdir(), 'seasonfall-escape-'));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
+  var link = path.join(__dirname, '..', 'assets', 'escape-test-link');
+  try {
+    fs.symlinkSync(outside, link, 'junction');
+  } catch (err) {
+    fs.rmSync(outside, { recursive: true, force: true });
+    t.skip('cannot create symlink here: ' + err.code);
+    return;
+  }
+
+  await new Promise(function (resolve) {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    var port = server.address().port;
+    var res = await get(port, '/assets/escape-test-link/secret.txt');
+    assert.equal(res.status, 403);
+  } finally {
+    await new Promise(function (resolve) {
+      server.close(resolve);
+    });
+    fs.rmSync(link, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('the preview server binds loopback even when HOST is set externally', async function (t) {
+  var interfaces = os.networkInterfaces();
+  var externalIp = null;
+  Object.keys(interfaces).forEach(function (name) {
+    (interfaces[name] || []).forEach(function (entry) {
+      if (!externalIp && entry.family === 'IPv4' && !entry.internal) {
+        externalIp = entry.address;
+      }
+    });
+  });
+  if (!externalIp) {
+    t.skip('no external IPv4 interface available');
+    return;
+  }
+
+  var port = await new Promise(function (resolve, reject) {
+    var probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', function () {
+      var freePort = probe.address().port;
+      probe.close(function () {
+        resolve(freePort);
+      });
+    });
+  });
+
+  var child = childProcess.spawn(
+    process.execPath,
+    [path.join(__dirname, '..', 'tools', 'preview-server.js')],
+    {
+      env: Object.assign({}, process.env, { PORT: String(port), HOST: '0.0.0.0' }),
+      stdio: 'ignore'
+    }
+  );
+  try {
+    var deadline = Date.now() + 5000;
+    var loopbackOk = false;
+    while (Date.now() < deadline) {
+      try {
+        var res = await get(port, '/src/renderer/index.html');
+        loopbackOk = res.status === 200;
+        break;
+      } catch (err) {
+        await new Promise(function (resolve) {
+          setTimeout(resolve, 100);
+        });
+      }
+    }
+    assert.ok(loopbackOk, 'server answers on loopback');
+
+    var externalAnswered = await new Promise(function (resolve) {
+      var req = http.get(
+        { host: externalIp, port: port, path: '/src/renderer/index.html', timeout: 1500 },
+        function (res) {
+          res.resume();
+          resolve(true);
+        }
+      );
+      req.on('timeout', function () {
+        req.destroy();
+        resolve(false);
+      });
+      req.on('error', function () {
+        resolve(false);
+      });
+    });
+    assert.equal(externalAnswered, false, 'server must not answer on external interfaces');
+  } finally {
+    child.kill();
+  }
 });

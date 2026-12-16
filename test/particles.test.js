@@ -237,6 +237,24 @@ test('resizeParticles tops up when the target count is larger', function () {
   assert.equal(resized[0], particles[0], 'existing particles are kept');
 });
 
+test('resizeParticles tolerates a zero old size without producing NaN', function () {
+  var particles = [{ x: 10, y: 20 }];
+  var resized = particlesModule.resizeParticles(particles, {
+    width: 800,
+    height: 600,
+    oldWidth: 0,
+    oldHeight: 0,
+    config: flatConfig,
+    density: 1,
+    rng: function () {
+      return 0.5;
+    }
+  });
+  assert.ok(Number.isFinite(resized[0].x));
+  assert.ok(Number.isFinite(resized[0].y));
+  assert.ok(resized.length >= 8);
+});
+
 test('every season config creates drawable particles', function () {
   seasonsModule.SEASON_NAMES.forEach(function (name) {
     var config = seasonsModule.SEASONS[name];

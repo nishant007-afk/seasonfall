@@ -80,6 +80,24 @@ test('-- terminator ends option parsing', function () {
   }, /Unexpected argument: winter/);
 });
 
+test('options after -- are not interpreted as flags', function () {
+  assert.throws(function () {
+    cliArgs.parseArgs(['--', '--help']);
+  }, /Unexpected argument: --help/);
+  assert.throws(function () {
+    cliArgs.parseArgs(['--season', 'winter', '--', '--version']);
+  }, /Unexpected argument: --version/);
+});
+
+test('help and version reject inline values', function () {
+  assert.throws(function () {
+    cliArgs.parseArgs(['--help=value']);
+  }, /--help does not take a value/);
+  assert.throws(function () {
+    cliArgs.parseArgs(['--version=value']);
+  }, /--version does not take a value/);
+});
+
 test('range boundaries are accepted', function () {
   assert.equal(cliArgs.parseArgs(['--density', '0.25']).density, 0.25);
   assert.equal(cliArgs.parseArgs(['--density', '3']).density, 3);
