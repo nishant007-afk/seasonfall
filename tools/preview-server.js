@@ -14,16 +14,39 @@ var path = require('path');
 var ROOT = path.join(__dirname, '..');
 var PORT = Number(process.env.PORT || 4173);
 
+var ALLOWED_ROOTS = [path.join(ROOT, 'src'), path.join(ROOT, 'assets')];
+var ALLOWED_ROOTS_REAL = ALLOWED_ROOTS.map(function (dir) {
+  try {
+    return fs.realpathSync(dir);
+  } catch (err) {
+    return dir;
+  }
+});
+
 var MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8'
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
 };
+
+function isPathInsideDir(filePath, dir) {
+  var rel = path.relative(dir, filePath);
+  return rel !== '' && rel !== '..' && rel.indexOf('..' + path.sep) !== 0 && !path.isAbsolute(rel);
+}
 
 var server = http.createServer(function (req, res) {
   var url = new URL(req.url, 'http://localhost:' + PORT);
-  var pathname = decodeURIComponent(url.pathname);
+  var pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch (err) {
+    res.writeHead(400);
+    res.end('Bad request');
+    return;
+  }
   if (pathname === '/') {
     // Redirect (rather than serving in place) so the renderer's relative
     // ../seasons.js paths resolve against /src/renderer/, exactly like
@@ -34,25 +57,48 @@ var server = http.createServer(function (req, res) {
   }
 
   var filePath = path.normalize(path.join(ROOT, pathname));
-  if (filePath.indexOf(ROOT) !== 0) {
+  var allowed = ALLOWED_ROOTS.some(function (dir) {
+    return isPathInsideDir(filePath, dir);
+  });
+  if (!allowed) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
   }
 
-  fs.readFile(filePath, function (err, data) {
-    if (err) {
+  fs.realpath(filePath, function (realErr, realPath) {
+    if (realErr) {
       res.writeHead(404);
       res.end('Not found: ' + pathname);
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
-    res.end(data);
+    var resolvedAllowed = ALLOWED_ROOTS_REAL.some(function (dir) {
+      return isPathInsideDir(realPath, dir);
+    });
+    if (!resolvedAllowed) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+    fs.readFile(realPath, function (err, data) {
+      if (err) {
+        if (err.code === 'EISDIR' || err.code === 'EPERM') {
+          res.writeHead(403);
+          res.end('Forbidden');
+        } else {
+          res.writeHead(404);
+          res.end('Not found: ' + pathname);
+        }
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(realPath)] || 'application/octet-stream' });
+      res.end(data);
+    });
   });
 });
 
 if (require.main === module) {
-  server.listen(PORT, function () {
+  server.listen(PORT, '127.0.0.1', function () {
     console.log('seasonfall preview: http://localhost:' + PORT + '/');
     console.log('Try: http://localhost:' + PORT + '/?season=winter');
     console.log('     http://localhost:' + PORT + '/?season=autumn&density=1.5');

@@ -21,6 +21,14 @@ var screen = electron.screen;
 
 var cliArgs = require('./cli-args');
 
+var gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+app.on('second-instance', function () {
+  console.log('seasonfall: already running; ignoring second launch.');
+});
+
 var rawArgs = process.argv.slice(2);
 var options;
 try {
@@ -57,7 +65,8 @@ function createWindow(display) {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
 
@@ -65,8 +74,22 @@ function createWindow(display) {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
+  win.webContents.setWindowOpenHandler(function () {
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', function (event, url) {
+    if (url.indexOf('file:') !== 0) {
+      event.preventDefault();
+    }
+  });
+
   var entry = { win: win, bounds: bounds };
   windows.set(display.id, entry);
+  win.webContents.on('did-finish-load', function () {
+    if (windows.get(display.id) === entry && !win.isDestroyed()) {
+      win.webContents.send('pause-state', { paused: pausedMain });
+    }
+  });
   loadWindow(entry);
   win.on('closed', function () {
     windows.delete(display.id);
@@ -111,7 +134,7 @@ function loadWindow(entry) {
 
 function togglePause() {
   pausedMain = !pausedMain;
-  broadcast('pause-toggle');
+  broadcast('pause-state', { paused: pausedMain });
   refreshTrayMenu();
 }
 
@@ -187,6 +210,7 @@ function createTray() {
 }
 
 app.whenReady().then(function () {
+  if (!gotSingleInstanceLock) return;
   screen.getAllDisplays().forEach(createWindow);
   createTray();
 
@@ -205,6 +229,14 @@ app.whenReady().then(function () {
     var entry = windows.get(oldDisplay.id);
     if (entry && !entry.win.isDestroyed()) entry.win.close();
     windows.delete(oldDisplay.id);
+  });
+  screen.on('display-metrics-changed', function (event, display) {
+    var entry = windows.get(display.id);
+    if (!entry) return;
+    entry.bounds = display.bounds;
+    if (!entry.win.isDestroyed()) {
+      entry.win.setBounds(display.bounds);
+    }
   });
 
   app.on('activate', function () {

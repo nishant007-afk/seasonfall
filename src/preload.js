@@ -3,15 +3,24 @@
 var contextBridge = require('electron').contextBridge;
 var ipcRenderer = require('electron').ipcRenderer;
 
+var handlers = globalThis.__seasonfallIpcHandlers ||
+  (globalThis.__seasonfallIpcHandlers = {});
+
+function subscribe(channel, callback) {
+  if (handlers[channel]) {
+    ipcRenderer.removeListener(channel, handlers[channel]);
+  }
+  handlers[channel] = function (_event, data) {
+    callback(data);
+  };
+  ipcRenderer.on(channel, handlers[channel]);
+}
+
 contextBridge.exposeInMainWorld('seasonfallAPI', {
   onCursor: function (callback) {
-    ipcRenderer.on('cursor', function (_event, data) {
-      callback(data);
-    });
+    subscribe('cursor', callback);
   },
-  onPauseToggle: function (callback) {
-    ipcRenderer.on('pause-toggle', function () {
-      callback();
-    });
+  onPauseState: function (callback) {
+    subscribe('pause-state', callback);
   }
 });

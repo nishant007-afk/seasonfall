@@ -1,20 +1,10 @@
 'use strict';
 
 var resolver = require('./season-resolver');
+var queryOptions = require('./query-options');
 
-var DEFAULTS = Object.freeze({
-  season: 'auto',
-  hemisphere: 'north',
-  density: 1,
-  wind: 0,
-  speed: 1
-});
-
-var RANGES = {
-  density: [0.25, 3],
-  wind: [-150, 150],
-  speed: [0.25, 3]
-};
+var DEFAULTS = queryOptions.DEFAULTS;
+var RANGES = queryOptions.RANGES;
 
 function parseNumber(flag, value, range) {
   var num = Number(value);
@@ -42,19 +32,57 @@ function parseArgs(argv) {
   };
 
   var args = argv || [];
+
+  for (var s = 0; s < args.length; s++) {
+    var scanned = args[s];
+    if (scanned === '--') break;
+    var scannedEq = scanned.indexOf('=');
+    var scannedName = scannedEq === -1 ? scanned : scanned.slice(0, scannedEq);
+    var scannedValue = scannedEq === -1 ? null : scanned.slice(scannedEq + 1);
+    if (scannedName === '--help' || scannedName === '-h') {
+      if (scannedValue != null) {
+        throw new Error(scannedName + ' does not take a value');
+      }
+      options.help = true;
+      return options;
+    }
+    if (scannedName === '--version' || scannedName === '-v') {
+      if (scannedValue != null) {
+        throw new Error(scannedName + ' does not take a value');
+      }
+      options.version = true;
+      return options;
+    }
+  }
+
+  var endedOptions = false;
   for (var i = 0; i < args.length; i++) {
     var token = args[i];
-    if (token === '--') continue;
+    if (token === '--') {
+      endedOptions = true;
+      continue;
+    }
+    if (endedOptions) {
+      throw new Error('Unexpected argument: ' + token);
+    }
 
     var eq = token.indexOf('=');
     var name = eq === -1 ? token : token.slice(0, eq);
     var inlineValue = eq === -1 ? null : token.slice(eq + 1);
 
-    function valueFor(flag) {
-      if (inlineValue != null && inlineValue !== '') return inlineValue;
-      if (i + 1 >= args.length) throw new Error('Missing value for ' + flag);
+    function valueFor(flag, isNumber) {
+      if (inlineValue != null) {
+        if (inlineValue === '') throw new Error('Missing value for ' + flag);
+        return inlineValue;
+      }
+      var next = i + 1 < args.length ? args[i + 1] : null;
+      var looksLikeFlag =
+        next == null ||
+        next === '' ||
+        (next.charAt(0) === '-' && !(isNumber && /^-(?:\d|\.\d)/.test(next)));
+      if (looksLikeFlag) throw new Error('Missing value for ' + flag);
       i += 1;
-      return args[i];
+      return next;
     }
 
     switch (name) {
@@ -67,22 +95,25 @@ function parseArgs(argv) {
         options.version = true;
         break;
       case '--list':
+        if (inlineValue != null) {
+          throw new Error('--list does not take a value');
+        }
         options.list = true;
         break;
       case '--season':
-        options.season = resolver.normalizeSeason(valueFor('--season'));
+        options.season = resolver.normalizeSeason(valueFor('--season', false));
         break;
       case '--hemisphere':
-        options.hemisphere = resolver.normalizeHemisphere(valueFor('--hemisphere'));
+        options.hemisphere = resolver.normalizeHemisphere(valueFor('--hemisphere', false));
         break;
       case '--density':
-        options.density = parseNumber('density', valueFor('--density'), RANGES.density);
+        options.density = parseNumber('density', valueFor('--density', true), RANGES.density);
         break;
       case '--wind':
-        options.wind = parseNumber('wind', valueFor('--wind'), RANGES.wind);
+        options.wind = parseNumber('wind', valueFor('--wind', true), RANGES.wind);
         break;
       case '--speed':
-        options.speed = parseNumber('speed', valueFor('--speed'), RANGES.speed);
+        options.speed = parseNumber('speed', valueFor('--speed', true), RANGES.speed);
         break;
       default:
         if (name.indexOf('-') === 0) {

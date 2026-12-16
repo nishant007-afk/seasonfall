@@ -36,6 +36,21 @@ test('auto resolves from the date and hemisphere', function () {
   assert.equal(resolver.resolveSeason({ date: new Date(2026, 3, 1) }), 'spring');
 });
 
+test('all twelve months map correctly in both hemispheres', function () {
+  var north = [
+    'winter', 'winter', 'spring', 'spring', 'spring', 'summer',
+    'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'
+  ];
+  var south = [
+    'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter',
+    'winter', 'winter', 'spring', 'spring', 'spring', 'summer'
+  ];
+  for (var m = 0; m < 12; m++) {
+    assert.equal(resolver.seasonForMonth(m, 'north'), north[m], 'north month ' + m);
+    assert.equal(resolver.seasonForMonth(m, 'south'), south[m], 'south month ' + m);
+  }
+});
+
 test('invalid input throws helpful errors', function () {
   assert.throws(function () {
     resolver.resolveSeason({ season: 'monsoon' });

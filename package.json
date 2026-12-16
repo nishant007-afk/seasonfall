@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "start": "node src/cli.js",
-    "test": "node --test test/season-resolver.test.js test/particles.test.js test/cli-args.test.js",
+    "test": "node tools/run-unit-tests.js",
     "preview": "node tools/preview-server.js"
   },
   "keywords": [
@@ -39,7 +39,7 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "electron": "^45.7.0"

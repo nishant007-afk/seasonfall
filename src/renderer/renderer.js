@@ -20,20 +20,13 @@
   var params = new URLSearchParams(window.location.search);
   var api = window.seasonfallAPI || null;
 
-  function numberParam(name, fallback) {
-    var raw = params.get(name);
-    if (raw == null) return fallback;
-    var value = Number(raw);
-    return Number.isFinite(value) ? value : fallback;
-  }
-
-  var options = {
-    season: params.get('season') || 'auto',
-    hemisphere: params.get('hemisphere') || 'north',
-    density: numberParam('density', 1),
-    wind: numberParam('wind', 0),
-    speed: numberParam('speed', 1)
-  };
+  var options = window.SeasonfallQueryOptions.sanitizeOptions({
+    season: params.get('season'),
+    hemisphere: params.get('hemisphere'),
+    density: params.get('density'),
+    wind: params.get('wind'),
+    speed: params.get('speed')
+  });
 
   var seasonName = window.SeasonfallResolver.resolveSeason({
     season: options.season,
@@ -69,17 +62,30 @@
 
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var oldWidth = width;
+    var oldHeight = height;
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    particles = window.SeasonfallParticles.createParticles({
-      width: width,
-      height: height,
-      config: config,
-      density: options.density
-    });
+    if (particles.length && oldWidth > 0 && oldHeight > 0) {
+      particles = window.SeasonfallParticles.resizeParticles(particles, {
+        width: width,
+        height: height,
+        oldWidth: oldWidth,
+        oldHeight: oldHeight,
+        config: config,
+        density: options.density
+      });
+    } else {
+      particles = window.SeasonfallParticles.createParticles({
+        width: width,
+        height: height,
+        config: config,
+        density: options.density
+      });
+    }
   }
 
   function gustAt(t) {
@@ -642,8 +648,8 @@
     api.onCursor(function (data) {
       mouse = data;
     });
-    api.onPauseToggle(function () {
-      setPaused(!paused);
+    api.onPauseState(function (data) {
+      setPaused(!!(data && data.paused));
     });
   } else {
     document.body.classList.add('preview');
