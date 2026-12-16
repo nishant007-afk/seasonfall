@@ -19,7 +19,12 @@ var output = [];
 function spawnOverlay() {
   var child = childProcess.spawn(electronPath, [mainPath, '--season', 'winter'], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: Object.assign({}, process.env, { ELECTRON_ENABLE_LOGGING: '1' })
+    // CI runners lack a correctly setuid chrome-sandbox helper, which
+    // makes Electron abort with SIGTRAP; disable it just for this test.
+    env: Object.assign({}, process.env, {
+      ELECTRON_ENABLE_LOGGING: '1',
+      ELECTRON_DISABLE_SANDBOX: '1'
+    })
   });
   child.stdout.on('data', function (chunk) {
     output.push(String(chunk));
